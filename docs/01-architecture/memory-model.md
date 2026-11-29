@@ -194,11 +194,23 @@ Learning Python is an important step toward developing MNEMOS.
 
 The moment when the memory was created.
 
+Rules:
+
+- Must be timezone-aware. A naive datetime is rejected by the model.
+- Is immutable: neither the manager nor the repository may change it once the
+  memory is stored.
+
 ---
 
 ## reviewed_at
 
 The last time the memory was analyzed.
+
+Rules:
+
+- Must be timezone-aware when set.
+- Must not be earlier than `created_at`.
+- Is `null` until the memory is reviewed.
 
 ---
 

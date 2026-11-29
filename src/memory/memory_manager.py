@@ -1,11 +1,9 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Optional
+from .errors import MemoryNotFoundError
 from .memory import ConceptCollection, Memory, MemoryStatus
 
-class MemoryNotFoundError(KeyError):
-    """Raised when a memory with the specified ID is not found in the MemoryManager."""
-    pass
 
 class MemoryManager:
 
@@ -50,24 +48,24 @@ class MemoryManager:
             if field_name not in valid_fields:
                 raise ValueError(f"'{field_name}' is not a valid Memory field.")
 
-        for field_name, value in fields.items():
-            setattr(memory, field_name, value)
-
-        return memory
+        return self._apply_fields(memory, fields)
 
     def review_memory(
         self,
         memory_id: str,
         new_status: MemoryStatus = MemoryStatus.CONSOLIDATED):
         memory = self._get_or_raise(memory_id)
-        memory.reviewed_at = datetime.now(timezone.utc)
-        memory.status = new_status
-        return memory
+        return self._apply_fields(
+            memory,
+            {
+                "reviewed_at": datetime.now(timezone.utc),
+                "status": new_status,
+            },
+        )
 
     def archive_memory(self, memory_id: str):
         memory = self._get_or_raise(memory_id)
-        memory.status = MemoryStatus.ARCHIVED
-        return memory
+        return self._apply_fields(memory, {"status": MemoryStatus.ARCHIVED})
 
     def list_memories(self, status: Optional[MemoryStatus] = None):
         memories = list(self._memories.values())
@@ -78,7 +76,17 @@ class MemoryManager:
     def _get_or_raise(self, memory_id: str):
         memory = self._memories.get(memory_id)
         if memory is None:
-            raise MemoryNotFoundError(f"No memory found with id '{memory_id}'.")
+            raise MemoryNotFoundError(memory_id)
+        return memory
+
+    def _apply_fields(self, memory: Memory, fields: dict[str, Any]) -> Memory:
+        payload = memory.model_dump()
+        payload.update(fields)
+        validated = Memory.model_validate(payload)
+
+        for field_name in fields:
+            setattr(memory, field_name, getattr(validated, field_name))
+
         return memory
 
     def __len__(self):

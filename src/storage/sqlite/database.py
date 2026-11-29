@@ -23,6 +23,15 @@ CREATE TABLE IF NOT EXISTS memories (
 
 class Database:
 
+    """Owns a single SQLite connection for the lifetime of the instance.
+
+    The connection is created with sqlite3's default ``check_same_thread=True``,
+    so a Database instance must never be shared across threads: doing so raises
+    ``sqlite3.ProgrammingError``. The MVP targets a CLI, which is single
+    process and single threaded; a web interface would require
+    ``check_same_thread=False`` plus explicit locking around writes.
+    """
+
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH):
         self.db_path = Path(db_path)
         if str(self.db_path) != ":memory:":

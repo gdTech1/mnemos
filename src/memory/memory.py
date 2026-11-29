@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 from uuid import uuid4
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 class MemoryStatus(str, Enum):
 
@@ -90,6 +90,15 @@ class Memory(BaseModel):
         default=MemoryStatus.TEMPORARY,
         description="Current lifecycle status of the memory.",
     )
+
+    @field_validator("created_at", "reviewed_at")
+    @classmethod
+    def _validate_timestamps_are_timezone_aware(cls, value):
+        if value is None:
+            return value
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("timestamps must be timezone-aware.")
+        return value
 
     @model_validator(mode="after")
     def _validate_reviewed_at_not_before_created_at(self):
